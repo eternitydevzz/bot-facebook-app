@@ -34,6 +34,13 @@ CONSULTA_POST = "CommentsListComponentsPaginationQuery"
 # página entera y el filtro es «todos».
 INTENT_RECIENTES: str | None = None
 MAX_PAGINAS = 10  # páginas siguientes de un post como mucho por lectura
+# 27 dic (G1): sin estas cabeceras de navegador Facebook contesta 400 a la página (el 18 dic, 30 de 30). Probado sin
+# sesión con patchright: sin ellas 400, con ellas 200. Con la sesión de Jon, sin comprobar (prueba C1).
+CABECERAS_PAGINA = {
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+    "Sec-Fetch-Site": "none", "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document", "Sec-Fetch-User": "?1",
+    "Upgrade-Insecure-Requests": "1",
+}
 
 _DOC_IDS: dict[str, str] = {}  # consulta → doc_id descubierto (como gql_registry.py de CreatorHub)
 _RE_JSON = re.compile(r'<script type="application/json"[^>]*>(.*?)</script>', re.DOTALL)
@@ -126,7 +133,7 @@ def leer_directo(ctx, url: str, conocidos: set[str]) -> dict | None:
     try:
         http = _http(ctx)
         vigilante.latido()
-        r = http.get(url, timeout=ctx.carga_ms)
+        r = http.get(url, headers=CABECERAS_PAGINA, timeout=ctx.carga_ms)
         if not r.ok:
             log.info("Lectura directa: la página contestó %s", r.status)
             return None
