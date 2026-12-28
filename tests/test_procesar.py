@@ -214,7 +214,8 @@ def test_publica_sin_conexion_se_repite_sin_comprobar(base, falso):
     assert (fila(base, "c1")["motivo"], fila(base, "c1")["intentos"]) == (None, 0)  # sin conexión: no gasta intento
     assert procesar_uno(base, falso, "c1", AHORA + timedelta(minutes=1)) == procesar.PUBLICA_ENVIADA
     assert procesar_uno(base, falso, "c1", AHORA + timedelta(minutes=2)) == "completado"
-    assert falso.de("comprobar") == []
+    # G5 (27 dic): antes de cada primer paso se mira si la Página ya respondió a mano; no es «comprobar para repetir»
+    assert len(falso.de("comprobar")) == 2
 
 
 def test_proceso_muerto_durante_la_publica_comprueba_antes(base, falso):

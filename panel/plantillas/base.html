@@ -92,6 +92,20 @@
   </div>
   {% endif %}
   <main id="contenido" tabindex="-1">
+    {#- G3 (27 dic): tras una pausa larga, el bot solo atiende lo nuevo hasta que alguien elija aquí. -#}
+    {% for p in pausa_larga or [] %}
+    <div class="aviso aviso-ambar" role="alert" id="pausa-larga-{{ p.canal }}"><div>
+      <h2>El bot estuvo parado más de 48 horas ({{ p.nombre }})</h2>
+      <p>Hay {{ p.n.todos }} comentario(s) acumulados sin atender. Ahora mismo el bot solo atiende los comentarios nuevos. Elige de cuánto tiempo atrás quieres que atienda también; los más viejos se quedan sin respuesta.</p>
+      <form method="post" action="/pausa-larga" class="acciones">
+        <input type="hidden" name="canal" value="{{ p.canal }}">
+        <input type="hidden" name="volver" value="{{ ruta_actual }}">
+        {% for clave, etiqueta in pausa_opciones.items() %}
+        <button name="opcion" value="{{ clave }}"><span>{{ etiqueta }} ({{ p.n[clave] }})</span></button>
+        {% endfor %}
+      </form>
+    </div></div>
+    {% endfor %}
     {% block contenido %}{% endblock %}
   </main>
   {% if aviso_popup %}

@@ -82,7 +82,7 @@ def test_migracion_de_textos_no_borra_nada(base_vieja):
 
 
 def test_solo_tres_tipos_de_texto():
-    assert textos.TIPOS == ("dm", "respuesta", "confirmar_numero")
+    assert textos.TIPOS == ("dm", "respuesta", "respuesta_sin_dm", "confirmar_numero")  # + G9 (27 dic)
 
 
 def test_palabra_de_fabrica_salvaje():

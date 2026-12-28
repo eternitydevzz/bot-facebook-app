@@ -128,6 +128,8 @@ def guardar_comentarios(conn: sqlite3.Connection, post_id: str, lista, ahora: da
     pendientes = []
     sin_id = 0
     repetidos = 0
+    cuenta = str(config.leer(conn, "perfil_cuenta_id") or "")
+    respondidos = set()  # G5 (27 dic): comentarios a los que la propia cuenta ya contestó
     with db.junto(conn, inmediata=True):
         conn.execute("INSERT OR IGNORE INTO publicaciones (id, primera_vez, activa, plataforma) VALUES (?, ?, ?, ?)",
                      (post_id, iso(ahora), 0 if config.leer(conn, "perfil_publicaciones") == "activadas" else 1,
@@ -156,6 +158,8 @@ def guardar_comentarios(conn: sqlite3.Connection, post_id: str, lista, ahora: da
                 user_id = None
             fecha = _fecha(c.get("fecha"))
             respuesta = c.get("respuesta_a") not in (None, "", False)
+            if respuesta and cuenta and autor == cuenta and RE_ID.fullmatch(str(c.get("respuesta_a"))):
+                respondidos.add(f"{post_id}_{c['respuesta_a']}")
             estado, motivo = "pendiente", None
             if fecha is None and del_aviso and not respuesta:
                 del_aviso = False  # solo el primero (el más reciente): el resto sin fecha, `anterior`
@@ -171,6 +175,18 @@ def guardar_comentarios(conn: sqlite3.Connection, post_id: str, lista, ahora: da
                  iso(ahora))).rowcount
             if n and estado == "pendiente":
                 pendientes.append(cid)
+        # G5: si la cuenta ya contestó a mano a un comentario que el bot aún no ha tocado (ni DM ni pública, ni
+        # encargados ni en el aire), no se le responde ni se le escribe. Las respuestas del propio bot no cuentan: su
+        # comentario ya no está `pendiente` sin tocar.
+        for padre in respondidos:
+            if conn.execute(
+                    "UPDATE comentarios SET estado = 'saltado', motivo = 'ya_respondido', listo_desde = NULL, "
+                    "actualizado_en = ? WHERE id = ? AND estado = 'pendiente' AND motivo IS NULL AND dm_en IS NULL "
+                    "AND publica_en IS NULL AND dm_texto_id IS NULL AND publica_texto_id IS NULL",
+                    (iso(ahora), padre)).rowcount:
+                log.info("Comentario %s: la cuenta ya le respondió a mano; sin respuesta pública ni DM", padre)
+                if padre in pendientes:
+                    pendientes.remove(padre)
         if repetidos:
             log.info("Publicación %s: %s comentario(s) ya guardados en otra publicación (la misma con otro id): no se "
                      "guardan otra vez", post_id, repetidos)

@@ -5,6 +5,7 @@
 {%- set INFO = {
   'dm':            ('enviar',  'verde', 'Lo que recibe por Messenger cada persona que comenta. Debe llevar {landing}. No uses acortadores de enlaces: Meta los marca rápido.'),
   'respuesta':     ('publico', 'azul',  'Respuesta en el comentario, antes del mensaje privado (el bot elige una de las versiones activas). Debe haber al menos una.'),
+  'respuesta_sin_dm': ('publico', 'azul', 'Respuesta en el comentario cuando el mensaje privado iba primero y no pudo salir (o la persona ya tenía conversación): le pide que escriba ella. Si no hay ninguna activa, se usa la respuesta normal.'),
   'confirmar_numero': ('leads', 'verde', 'Mensaje privado en cuanto la persona deja su número. Después la atiende tu equipo.'),
 } -%}
 <div class="encabezado">

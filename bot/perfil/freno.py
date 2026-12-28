@@ -88,6 +88,11 @@ def aplicar(conn: sqlite3.Connection, p: ParadaCanal, ahora: datetime, que: str 
             trabajo_id: int | None = None) -> str:
     """Para el perfil según la clase de la parada. Devuelve el modo en que queda."""
     clase = p.clase_parada
+    if clase == "comenta_rapido":  # G8 (27 dic): venga de donde venga, solo se paran las respuestas públicas 1 h
+        from bot import procesar
+
+        procesar.frenar_publicas(conn, ahora, PERFIL, f"{que + ': ' if que else ''}{p.mensaje}")
+        return "publicas_frenadas"
     reprobar = ahora + REPROBAR
     solo = " El bot lo vuelve a intentar solo cada 15 minutos y sigue en cuanto Facebook lo deje."
     freno = Freno(conn, PERFIL)

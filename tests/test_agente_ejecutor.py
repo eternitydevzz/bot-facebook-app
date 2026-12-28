@@ -31,7 +31,7 @@ class PantallasFalsas:
         self.llamadas.append(("numero_de", alias))
         return "111"
 
-    def enviar(self, numero, texto, marca, antes, alias="", chat_url=None):
+    def enviar(self, numero, texto, marca, antes, alias="", chat_url=None, solo_si_vacio=False):
         self.llamadas.append(("enviar", numero, marca, alias))
         self.chat_url = chat_url
         return self.envio

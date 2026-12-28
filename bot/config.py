@@ -68,6 +68,12 @@ DEFAULTS: dict[str, Any] = {
     "dm_parado": False,
     "perfil_dm_frenado_hasta": "",
     "perfil_dm_parado": False,
+    # G8 (27 dic): «comentas demasiado rápido» para solo las respuestas públicas 1 h; los DM siguen.
+    "publicas_frenadas_hasta": "",
+    "perfil_publicas_frenadas_hasta": "",
+    # G3 (27 dic): tras una pausa larga, desde cuándo se atiende solo lo nuevo hasta que alguien elija en el panel.
+    "pausa_larga_desde": "",
+    "perfil_pausa_larga_desde": "",
     "aviso_visto_id": 0,  # último aviso del popup que alguien cerró con «Entendido»
     "perfil_tope_diario_dm": 1000,  # Plan 2.0 (P2), antes 500. Botones de TOPES_DIA; calentamiento en `ritmo.tope_dm`
     "perfil_modo_prueba": True,

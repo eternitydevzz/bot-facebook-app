@@ -19,7 +19,7 @@ from bot.agente import carpeta_datos, sesion
 from bot.agente.pantallas import AntesDeEnviar, NavegadorCerrado, NoDisponible, SinCaja
 from bot.agente.pantallas.comentarios import OtraPublicacion
 from bot.agente.selectores import RE_RUTA_CHAT, es_de_facebook, url_publicacion
-from bot.agente.trabajos import MAX_TEXTO, Trabajo, ok
+from bot.agente.trabajos import MAX_TEXTO, YA_HABLADO, Trabajo, ok
 
 log = logging.getLogger("bot.agente.ejecutor")
 
@@ -207,11 +207,13 @@ class Ejecutor:
             raise DatosNoValidos("Falta «numero» (o «alias») de la persona")
         return self._p().numero_de(alias)
 
-    def _enviar(self, t: Trabajo, antes_de_pulsar, marca: str) -> dict:
+    def _enviar(self, t: Trabajo, antes_de_pulsar, marca: str, solo_si_vacio: bool = False) -> dict:
         numero = self._destinatario(t.datos)
         texto = _texto(t.datos)
         chat = _chat(t.datos)
         extra = {"chat_url": chat} if chat else {}
+        if solo_si_vacio:  # G2: el primer DM de un comentario solo sale con el chat vacío
+            extra["solo_si_vacio"] = True
         envio = self._p().enviar(numero, texto, marca, antes_de_pulsar, _alias(t.datos, "alias"), **extra)
         if envio.estado == "enviado":  # contracts/agente-vps.md: `ya_estaba` desaparece (Plan 2.0)
             r = ok(recipient_id=f"perfil:{numero}", message_id=envio.firma)
@@ -220,13 +222,15 @@ class Ejecutor:
             return r
         if envio.estado == "cerrado":
             return {"error": "cerrado"}
+        if envio.estado == "ya_hablado":  # G2: no se escribió; un VPS anterior lo lee como «cerrado» (sin DM)
+            return {"error": "cerrado", "detalle": YA_HABLADO}
         return {"error": "tras_enviar", "detalle": envio.detalle or "no se pudo confirmar"}
 
     def _enviar_dm(self, t: Trabajo, antes_de_pulsar) -> dict:
         marca = _marca(t.datos)
         if not marca:
             raise DatosNoValidos("Un DM de un comentario necesita «marca» (utm_content de la publicación)")
-        return self._enviar(t, antes_de_pulsar, marca)
+        return self._enviar(t, antes_de_pulsar, marca, solo_si_vacio=True)
 
     def _enviar_mensaje(self, t: Trabajo, antes_de_pulsar) -> dict:
         return self._enviar(t, antes_de_pulsar, _marca(t.datos))

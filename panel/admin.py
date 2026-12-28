@@ -49,6 +49,9 @@ EVENTOS: dict[str, tuple[str, str]] = {
     "dm_frenado": ("Facebook frenó los mensajes privados 24 h", "aviso"),
     "dm_parado": ("Mensajes privados parados tras 3 fallos", "error"),
     "dm_reanudado": ("Mensajes privados reanudados", "info"),
+    "publicas_frenadas": ("Facebook frenó las respuestas públicas 1 h", "aviso"),  # G8 (27 dic)
+    "pausa_larga": ("Pausa larga: falta decir cuánto atender", "aviso"),  # G3 (27 dic)
+    "pausa_larga_elegida": ("Pausa larga: elegido cuánto atender", "info"),
     "reel_sin_leer": ("Reel sin leer: falla la lectura directa", "aviso"),
     "token_error": ("Conexión: el token de la Página no funciona", "aviso"),
     "webhook_error": ("Conexión: no se pudo suscribir la Página", "aviso"),

@@ -19,13 +19,14 @@ from bot import config
 
 # Privados (Messenger) y públicos (comentarios). El orden es el del panel. Plan 2.0 (R6): sin `respuesta_alt`,
 # `respuesta_desborde` ni `respuesta_error` (las filas viejas quedan apagadas, migración v5).
-TIPOS = ("dm", "respuesta", "confirmar_numero")
-PUBLICOS = ("respuesta",)
+# G9 (27 dic): `respuesta_sin_dm` = la pública cuando el DM iba primero y no salió («escríbeme tú»).
+TIPOS = ("dm", "respuesta", "respuesta_sin_dm", "confirmar_numero")
+PUBLICOS = ("respuesta", "respuesta_sin_dm")
 PRIVADOS = ("dm", "confirmar_numero")
 # Respuestas dentro de la conversación de Messenger: cuentan como acción «chat».
 DE_CONVERSACION = ("confirmar_numero",)
 # Tipo de texto → tipo de acción en la tabla `acciones`.
-ACCION_DE_TIPO = {"dm": "dm", "respuesta": "respuesta", "confirmar_numero": "chat"}
+ACCION_DE_TIPO = {"dm": "dm", "respuesta": "respuesta", "respuesta_sin_dm": "respuesta", "confirmar_numero": "chat"}
 
 LANDING_DE_FABRICA = "https://academiasalvaje.com/vendedorsalvaje"
 UTM_SOURCE = "facebook"
@@ -45,6 +46,8 @@ TEXTOS_DE_FABRICA: dict[str, tuple[str, ...]] = {
         "¡Qué onda, salvaje! Ahí te escribo por mensaje. Si no lo ves, mándame {palabra} por privado 🔥",
         "¡Vamos, salvaje! Te paso todo por DM. Si no te aparece, escríbeme {palabra} 👉🏼",
     ),
+    # G9 (aprobado por Cristian el 27/12): no promete un mensaje que no salió.
+    "respuesta_sin_dm": ("¡Qué onda, salvaje! Escríbeme {palabra} por privado y te paso toda la info 👊",),
     "confirmar_numero": (
         "Ya tenemos tu número salvaje, en un minuto mi equipo se comunica por WhatsApp.",
         "¡Gracias! Ya tenemos tu número; alguien de mi equipo te escribe por WhatsApp en un momento.",
@@ -161,6 +164,28 @@ def preparar(
 def marcar_usado(conn: sqlite3.Connection, texto_id: int) -> None:
     with conn:
         conn.execute("UPDATE textos SET veces_usado = veces_usado + 1 WHERE id = ?", (texto_id,))
+
+
+# ---------------------------------------------------------------- ¿lo escribió el bot? (G6)
+
+TROZO_MINIMO = 12  # letras del trozo fijo más largo de un texto para reconocerlo en un mensaje
+
+
+def es_del_bot(conn: sqlite3.Connection, mensaje: str | None) -> bool:
+    """G6 (27 dic, como el bot de TikTok): ¿ese mensaje de la cuenta es un texto del bot? Lo es si lleva el trozo fijo
+    más largo (lo que hay entre {nombre}, {landing} y {palabra}) de algún texto del panel, activo o no, sin mirar
+    mayúsculas, tildes, emojis ni signos. Si no, lo escribió una persona del equipo a mano.
+    shortcut: un texto editado en el panel deja de reconocerse en los chats viejos (ese chat pasa a «a mano»)."""
+    import re
+
+    from bot.conversacion import normalizar
+
+    visto = normalizar(mensaje)
+    for (contenido,) in conn.execute("SELECT contenido FROM textos").fetchall():
+        trozo = max((normalizar(t) for t in re.split(r"\{[a-z_]+\}", contenido)), key=len, default="")
+        if len(trozo) >= TROZO_MINIMO and trozo in visto:
+            return True
+    return False
 
 
 # ---------------------------------------------------------------- textos de fábrica

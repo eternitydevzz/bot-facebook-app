@@ -40,7 +40,7 @@ CANALES = (PAGINA, PERFIL)
 
 # Ajustes que cada canal tiene por separado (en el perfil, con el prefijo `perfil_`). Los demás son compartidos.
 CLAVES_DE_CANAL = ("tope_diario_dm", "modo_prueba", "usuarios_prueba",
-                   "orden_pausa", "apagado", "dm_frenado_hasta", "dm_parado")
+                   "orden_pausa", "apagado", "dm_frenado_hasta", "dm_parado", "publicas_frenadas_hasta", "pausa_larga_desde")
 # En el perfil no hay «me gusta» (el agente no tiene ese trabajo) y solo se atienden comentarios de primer nivel.
 FIJOS = {"perfil": {"me_gusta": False, "responder_respuestas": False}}
 
@@ -92,6 +92,8 @@ CLASES_ERROR_PERFIL = ("no_respondible", "destinatario_restringido")
 # Código de un «cerrado» que salió DESPUÉS de pulsar Intro en el perfil (CONTRATOS §29): a esa persona ya se le
 # escribió por esa publicación, así que cuenta como atendida (`dm_texto_id` puesto) y nunca recibe otro DM.
 CODIGO_CERRADO_TRAS_PULSAR = "perfil/cerrado_tras_pulsar"
+# G2 (27 dic): el chat ya tenía mensajes y no se escribió el primer DM. Esa persona no recibe DM en frío nunca más.
+CODIGO_YA_HABLADO = "perfil/ya_hablado"
 
 
 class ErrorPerfil(GraphError):

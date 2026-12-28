@@ -258,9 +258,12 @@ AVISOS: dict[str, tuple[str, ...]] = {
                      "confirm your identity", "confirm it's you", "enter the code", "upload a photo of yourself"),
     "suspendida": ("hemos suspendido tu cuenta", "tu cuenta está inhabilitada", "we suspended your account",
                    "your account has been disabled", "your account is disabled"),
-    "demasiado_rapido": ("estás yendo demasiado rápido", "vas demasiado rápido", "estás comentando demasiado rápido",
+    # G8 (27 dic): va ANTES de `demasiado_rapido` (gana la primera clase que coincide). Solo frena las respuestas
+    # públicas 1 h. Frases SIN VER en el Facebook real (ya estaban en la lista de `demasiado_rapido`).
+    "comenta_rapido": ("estás comentando demasiado rápido", "comentas demasiado rápido", "commenting too fast"),
+    "demasiado_rapido": ("estás yendo demasiado rápido", "vas demasiado rápido",
                          "limitamos la frecuencia", "you're going too fast", "you’re going too fast",
-                         "we limit how often", "commenting too fast"),
+                         "we limit how often"),
     "restringido": ("se ha bloqueado temporalmente", "bloqueado temporalmente", "no puedes enviar mensajes durante",
                     "you're temporarily blocked", "you’re temporarily blocked", "you can't send messages for",
                     "parece que es spam", "looks like spam", "se marcó como spam", "marked as spam"),

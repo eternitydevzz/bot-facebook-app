@@ -119,15 +119,17 @@ def test_preparar_texto_completo(conn):
 
 
 def test_tipos_de_texto_del_bot_de_facebook():
-    assert set(textos.TIPOS) == {"dm", "respuesta", "confirmar_numero"}  # Plan 2.0 (R6, P6)
-    assert set(textos.PUBLICOS) == {"respuesta"}
+    # Plan 2.0 (R6, P6) + `respuesta_sin_dm` (G9, 27 dic)
+    assert set(textos.TIPOS) == {"dm", "respuesta", "respuesta_sin_dm", "confirmar_numero"}
+    assert set(textos.PUBLICOS) == {"respuesta", "respuesta_sin_dm"}
     assert set(textos.PRIVADOS) == {"dm", "confirmar_numero"}
 
 
 def test_tres_variantes_de_fabrica_por_tipo_y_bien_formadas():
     assert set(textos.TEXTOS_DE_FABRICA) == set(textos.TIPOS)
     for tipo, lista in textos.TEXTOS_DE_FABRICA.items():
-        assert len(lista) == 3 and len(set(lista)) == 3, tipo
+        n = 1 if tipo == "respuesta_sin_dm" else 3  # G9: un solo texto aprobado (27 dic)
+        assert len(lista) == n and len(set(lista)) == n, tipo
         for t in lista:
             for sin in ("", "Ana"):  # con y sin nombre queda bien
                 final = textos.rellenar(t, sin, "https://x.com")

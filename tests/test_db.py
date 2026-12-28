@@ -111,7 +111,8 @@ def test_textos_de_fabrica_precargados_sin_pisar(datos):
 
     conn = db.preparar()
     por_tipo = {t: n for t, n in conn.execute("SELECT tipo, COUNT(*) FROM textos GROUP BY tipo")}
-    assert por_tipo == {"dm": 3, "respuesta": 3, "confirmar_numero": 3}  # Plan 2.0 (R6, P6)
+    # Plan 2.0 (R6, P6) + el texto «escríbeme tú» (G9, 27 dic)
+    assert por_tipo == {"dm": 3, "respuesta": 3, "respuesta_sin_dm": 1, "confirmar_numero": 3}
     assert config.leer(conn, "landing") == textos.LANDING_DE_FABRICA
     with conn:
         conn.execute("DELETE FROM textos WHERE tipo = 'confirmar_numero'")

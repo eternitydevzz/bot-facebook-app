@@ -101,7 +101,7 @@ def test_3_varias_personas_en_el_mismo_reel_cada_una_recibe_su_dm_en_orden(conn,
         assert dms_a(agente, str(700 + i)) == 1, i
     orden = [f[0] for f in conn.execute("SELECT comentario_id FROM trabajos_perfil WHERE tipo = 'enviar_dm' "
                                         "ORDER BY id")]
-    assert orden == [f"perfil:900_{i}" for i in range(1, 6)]  # por orden de llegada
+    assert orden == [f"perfil:900_{i}" for i in range(5, 0, -1)]  # G7 (27 dic): del comentario más nuevo al más viejo
 
 
 # ---------------------------------------------------------------- 4–6: sin duplicados ni a quien no toca

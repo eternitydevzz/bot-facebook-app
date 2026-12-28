@@ -163,8 +163,8 @@ class PantallasFacebook:
         return perfil.numero_de(self.contexto(), alias)
 
     def enviar(self, numero: str, texto: str, marca: str, antes_de_pulsar, alias: str = "",
-               chat_url: str | None = None) -> chat.Envio:
-        return chat.enviar(self.contexto(antes_de_pulsar), numero, texto, marca, alias, chat_url)
+               chat_url: str | None = None, solo_si_vacio: bool = False) -> chat.Envio:
+        return chat.enviar(self.contexto(antes_de_pulsar), numero, texto, marca, alias, chat_url, solo_si_vacio)
 
     def responder(self, url: str, cid: str, texto: str, antes_de_pulsar, cuenta_alias: str = "", nombre: str = ""):
         """Plan 2.0: `{"respuesta_id", "via", "existe"}` (comentarios.responder)."""

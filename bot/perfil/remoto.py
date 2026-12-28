@@ -21,7 +21,7 @@ import time
 from collections.abc import Callable
 from datetime import datetime, timedelta
 
-from bot.canal import CODIGO_CERRADO_TRAS_PULSAR, ErrorPerfil, ParadaCanal
+from bot.canal import CODIGO_CERRADO_TRAS_PULSAR, CODIGO_YA_HABLADO, ErrorPerfil, ParadaCanal
 from bot.graph import ErrorRed
 from bot.perfil import computadora, trabajos
 
@@ -218,6 +218,8 @@ def interpretar(tipo: str, resultado) -> dict:
         raise ErrorRed(f"{tipo}: {error} {detalle}".strip(), quiza_enviado=escribe)
     if error == "cerrado" and detalle == trabajos.CERRADO_TRAS_PULSAR:
         raise ErrorPerfil("destinatario_restringido", CODIGO_CERRADO_TRAS_PULSAR, detalle)  # §29: ya se le escribió
+    if error == "cerrado" and detalle == trabajos.YA_HABLADO:  # G2: el chat ya tenía mensajes; nada escrito
+        raise ErrorPerfil("destinatario_restringido", CODIGO_YA_HABLADO, "el chat ya tenía mensajes: no se le escribe")
     if error in ("cerrado", "chat_sin_confirmar"):
         raise ErrorPerfil("destinatario_restringido", f"perfil/{error}", detalle)
     if error == "sin_caja":  # Plan 2.0 (D7): reintento y @mención hechos en el agente; nada publicado

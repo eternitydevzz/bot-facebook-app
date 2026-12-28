@@ -65,7 +65,7 @@ ESPERA_MAX_S = 300  # «hasta 5 min» si el VPS no contesta
 ESPERA_SIN_INTERNET_S = 60
 ESPERA_SIN_AUTORIZACION_S = 300
 CADA_LATIDO_S = 60
-CLASES_EN_BLANCO = ("demasiado_rapido", "restringido")  # con estas, el navegador se va a una pestaña en blanco (§4)
+CLASES_EN_BLANCO = ("demasiado_rapido", "restringido", "comenta_rapido")  # con estas, el navegador se va a una pestaña en blanco (§4)
 SIN_INTERNET = "sin internet en la computadora"
 # Fallos de Playwright que pueden ser «no hay internet» (CONTRATOS §15.2): errores de red de Chrome y navegaciones que
 # no terminan. Con ellos se mira si hay internet antes de decidir el resultado.

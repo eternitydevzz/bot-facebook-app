@@ -25,7 +25,7 @@ import re
 import sqlite3
 from datetime import datetime
 
-from bot import config, db
+from bot import config, db, textos
 from bot.canal import PERFIL
 from bot.ritmo import iso
 
@@ -37,6 +37,7 @@ MAX_CHATS = 5  # §35: cada chat cifrado tarda 20–40 s en el Facebook real; 15
 MAX_MENSAJES = 200
 MAX_TEXTO = 2000
 ULTIMOS_NUEVOS = 5  # CONTRATOS §18: de un chat desconocido, como mucho estos últimos mensajes cuentan como nuevos
+A_MANO = "a_mano"  # G6: `contactos.resultado` de un chat que el equipo lleva a mano (procesar.SIN_INFO_OTRA_VEZ)
 BANDEJA_LEIDA = "bandeja_leida_entera"  # clave en `telemetria`: una lectura ya volvió sin `pendientes` (§18)
 
 
@@ -102,6 +103,13 @@ def guardar(conn: sqlite3.Connection, resultado: dict, ahora: datetime) -> int:
                     "VALUES (?, 'persona', ?, ?, ?, ?, ?)", (user_id, texto[:MAX_TEXTO], iso(ahora), de_antes,
                                                              f"perfil:{firma}", PERFIL.plataforma)).rowcount
                 nuevos += 0 if de_antes else guardado
+            # G6 (27 dic): si lo último que escribió la cuenta en este chat no es un texto del bot, lo lleva una persona
+            # del equipo a mano: el bot ya no contesta ahí (ni información ni confirmación). Los teléfonos sí se apuntan.
+            propios = [m.get("texto") for m in lista if isinstance(m, dict) and m.get("propio") is True]
+            if propios and not textos.es_del_bot(conn, propios[-1] if isinstance(propios[-1], str) else ""):
+                if conn.execute("UPDATE contactos SET resultado = ? WHERE user_id = ? AND resultado IS NOT ?",
+                                (A_MANO, user_id, A_MANO)).rowcount:
+                    log.info("Chat de %s: el equipo escribe a mano; el bot no contesta ahí", user_id)
             ultima = chat.get("firma_ultima")
             if isinstance(ultima, str) and RE_FIRMA.fullmatch(ultima):
                 # En la misma transacción que los mensajes: si algo falla, ni lo uno ni lo otro.

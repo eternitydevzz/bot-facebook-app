@@ -156,9 +156,12 @@ ERRORES = frozenset({"antes_de_enviar", "tras_enviar", "cerrado", "chat_sin_conf
 # sin_caja: Plan 2.0 (D7), contracts/agente-vps.md; otra_publicacion: CONTRATOS §45
 # `detalle` de un «cerrado» que salió DESPUÉS de pulsar Intro (CONTRATOS §29): a esa persona ya se le escribió.
 CERRADO_TRAS_PULSAR = "tras_pulsar"
+# G2 (27 dic): `detalle` de un «cerrado» porque el chat ya tenía mensajes; no se escribió nada.
+YA_HABLADO = "ya_hablado"
 CLASES_PARADA = frozenset({"sesion_cerrada", "verificacion", "captcha", "demasiado_rapido", "restringido",
                            "suspendida", "contenido", "desconocido",
-                           "limite_solicitudes"})  # 18 dic: solo frena los DM 24 h (procesar)
+                           "limite_solicitudes",  # 18 dic: solo frena los DM 24 h (procesar)
+                           "comenta_rapido"})  # 27 dic (G8): solo frena las respuestas públicas 1 h (procesar)
 MAX_DETALLE = 500
 
 

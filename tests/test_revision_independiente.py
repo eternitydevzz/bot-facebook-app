@@ -202,7 +202,7 @@ def test_borrado_entre_leer_y_reclamar_el_dm(base, falso, monkeypatch):
 
     monkeypatch.setattr(procesar.textos, "preparar", preparar)
     assert uno(base, falso, "c1") == "saltado"
-    assert falso.llamadas == []
+    assert [x["clave"] for x in falso.llamadas] == ["comprobar"]  # G5 (27 dic): solo la mirada; nada escrito
 
 
 # ================================================================ D. base bloqueada con mensajes (leads)

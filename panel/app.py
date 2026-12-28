@@ -41,8 +41,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from bot import alertas, config, db, ritmo, textos, usuarios, webhook
-from bot.canal import PAGINA, PERFIL, Canal
+from bot import alertas, config, db, pausa_larga, ritmo, textos, usuarios, webhook
+from bot.canal import CANALES, PAGINA, PERFIL, Canal
 from bot.canal import clave as clave_canal
 from bot.freno import MODOS_PARADO, MODOS_PERSONA, Freno
 from bot.perfil import api as api_perfil
@@ -142,6 +142,7 @@ TOPES_PERFIL_RIESGO = tuple(t for t in config.TOPES_DIA["perfil_tope_diario_dm"]
                             if t > config.TOPES_DIA["perfil_tope_diario_dm"][1])
 TIPOS_TEXTO = {
     "dm": "Mensaje privado con el enlace", "respuesta": "Respuesta pública (antes del mensaje privado)",
+    "respuesta_sin_dm": "Respuesta pública si el mensaje privado no salió",
     "confirmar_numero": "Cuando deja su número",
 }
 # Plan 2.0 (R6): un solo juego de textos; sin DM ni respuesta activos el bot no puede trabajar.
@@ -607,7 +608,11 @@ def crear_app() -> FastAPI:
         aviso_popup = conn.execute(
             "SELECT id, tipo, detalle, creado_en, plataforma FROM eventos WHERE tipo IN ('dm_frenado', 'dm_parado') "
             "AND id > ? ORDER BY id DESC LIMIT 1", (int(config.leer(conn, "aviso_visto_id") or 0),)).fetchone()
-        cabecera = {"aviso_popup": aviso_popup,
+        # G3 (27 dic): tras una pausa larga, la pregunta de cuánto atender (de cada canal que la tenga sin contestar).
+        preguntas = [{"canal": k.nombre, "nombre": "Perfil" if k is PERFIL else "Página",
+                      "n": pausa_larga.acumulados(conn, ahora(), k)}
+                     for k in CANALES if pausa_larga.pendiente(conn, k) is not None]
+        cabecera = {"aviso_popup": aviso_popup, "pausa_larga": preguntas, "pausa_opciones": pausa_larga.ETIQUETAS,
                     "modo_bot": modo_bot, "pausado_bot": config.leer(conn, clave_canal(canal, "orden_pausa")),
                     "sin_senal_bot": sin_senal, "usuario": getattr(request.state, "usuario", None),
                     "canal": canal.nombre, "ruta_actual": request.url.path}
@@ -1174,6 +1179,15 @@ def crear_app() -> FastAPI:
         """«Entendido» del popup de los DM: deja de salir hasta el siguiente aviso. El middleware lo apunta."""
         if id.isdigit() and int(id) > int(config.leer(conn, "aviso_visto_id") or 0):
             config.guardar(conn, "aviso_visto_id", int(id))
+        return RedirectResponse(volver if RE_VOLVER.fullmatch(volver or "") else "/", status_code=303)
+
+    @app.post("/pausa-larga")
+    def elegir_pausa_larga(request: Request, canal: str = Form(""), opcion: str = Form(""), volver: str = Form("/"),
+                           conn=Depends(conexion)):
+        """G3 (27 dic): cuánto atender de lo acumulado tras una pausa larga. El middleware lo apunta."""
+        k = next((x for x in CANALES if x.nombre == canal), None)
+        if k is not None:
+            pausa_larga.elegir(conn, opcion, ahora(), k)
         return RedirectResponse(volver if RE_VOLVER.fullmatch(volver or "") else "/", status_code=303)
 
     @app.post("/reanudar")

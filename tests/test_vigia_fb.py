@@ -111,7 +111,7 @@ def test_bloqueo_temporal_en_ventana():
     ("You're going too fast. Slow down.", "demasiado_rapido"),
     ("You’re Temporarily Blocked", "restringido"),
     ("No puedes enviar mensajes durante 3 días", "restringido"),
-    ("Estás comentando demasiado rápido", "demasiado_rapido"),
+    ("Estás comentando demasiado rápido", "comenta_rapido"),  # G8 (27 dic): solo frena las respuestas públicas
     ("Parece que es spam. No se pudo publicar tu comentario.", "restringido"),
     ("We suspended your account", "suspendida"),
     ("Enter the code we sent", "verificacion"),

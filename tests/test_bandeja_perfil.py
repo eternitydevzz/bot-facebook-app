@@ -181,7 +181,11 @@ def procesados(conn, numero):
 def test_chat_nuevo_tras_la_primera_lectura_cuenta_lo_ultimo_que_escribio(conn):
     config.guardar(conn, "perfil_modo_prueba", False)
     ya_leida(conn)
-    r = {"chats": [chat("999", [("a1", False, "Mi número es 801 555 1234"), ("a2", True, "Gracias"),
+    # G6 (27 dic): lo último nuestro tiene que ser un texto del bot; si fuera a mano, el bot no contestaría ahí
+    from bot import textos
+    textos.sembrar(conn)
+    r = {"chats": [chat("999", [("a1", False, "Mi número es 801 555 1234"),
+                                ("a2", True, textos.TEXTOS_DE_FABRICA["confirmar_numero"][0]),
                                 ("a3", False, "Me pasas lo de la academia?")])]}
     assert bandeja.guardar(conn, r, AHORA) == 1
     assert procesados(conn, "999") == [("Mi número es 801 555 1234", 1), ("Me pasas lo de la academia?", 0)]

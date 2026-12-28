@@ -267,7 +267,7 @@ def test_pagina_me_gusta_opcional_tras_la_publica(base, falso, canal):
     config.guardar(base, "me_gusta", True)
     cid = meter(base, canal, 1)
     uno(base, falso, cid, canal)
-    assert [m for m, _ in falso.llamadas][:2] == ["responder_comentario", "me_gusta"]
+    assert [m for m, _ in falso.llamadas if m != "pagina_ya_respondio"][:2] == ["responder_comentario", "me_gusta"]
 
 
 # ---------------------------------------------------------------- tarea 12 (P5, P7, P8)

@@ -360,8 +360,9 @@ def test_comentarios_antes_que_chats_y_una_persona_una_vez(base, canal):
     chat(base, "302", [(False, "info")])
     while ciclo(base, canal):
         pass
-    assert [m for m, _ in canal.llamadas] == ["responder_comentario", "enviar_dm_comentario", "enviar_mensaje"]
-    assert canal.de("enviar_dm_comentario")[0][0] == cid
+    # G2 (27 dic): 301 ya tiene mensajes en su chat → solo la respuesta pública, sin DM en frío (y pide que escriba)
+    assert [m for m, _ in canal.llamadas] == ["responder_comentario", "enviar_mensaje"]
+    assert canal.de("responder_comentario")[0][0] == cid
     assert canal.de("enviar_mensaje")[0][0] == "perfil:302"
 
 

@@ -22,7 +22,7 @@ CON_DM = ("dm_enviado", "completado")
 # Motivos de `saltado` (CONTRATOS §2). "no_esta" ya no lo asigna nadie: queda por las filas viejas de la base,
 # igual que "equipo" y "ofensivo" (quitados en el Plan 2.0 P5), que el panel ya no muestra con etiqueta propia.
 MOTIVOS_SALTO = ("propio", "ya_atendido", "respuesta_a_comentario", "publicacion_inactiva",
-                 "caducado", "comentario_borrado", "no_esta")
+                 "caducado", "comentario_borrado", "no_esta", "ya_respondido", "pausa_larga")  # G5 y G3 (27 dic)
 PAUSAS_LIMITE = (timedelta(hours=1), timedelta(hours=4), timedelta(hours=24))
 
 
@@ -55,6 +55,20 @@ def ya_atendido(conn: sqlite3.Connection, user_id: str | None, post_id: str, sin
     return conn.execute(
         "SELECT 1 FROM comentarios WHERE user_id = ? AND post_id = ? AND (dm_en IS NOT NULL "
         "OR dm_texto_id IS NOT NULL OR motivo = 'dm_incierto') AND id != ? LIMIT 1", (user_id, post_id, sin or "")).fetchone() is not None
+
+
+def ya_hablado(conn: sqlite3.Connection, user_id: str | None, sin: str | None = None) -> bool:
+    """G2 (27 dic, como el bot de TikTok): ¿ya hay conversación con esa persona? Un DM (hecho, en el aire o encargado)
+    en CUALQUIER publicación, un chat que el agente encontró con mensajes (`perfil/ya_hablado`) o algún mensaje suyo o
+    nuestro guardado. Entonces no recibe el primer DM de un comentario: nunca dos DM a la misma persona. Quien
+    escribe primero sigue recibiendo la información por la bandeja (`procesar._pide_info`)."""
+    if not user_id:
+        return False
+    return conn.execute(
+        "SELECT 1 FROM comentarios WHERE user_id = ? AND id != ? AND (dm_en IS NOT NULL OR dm_texto_id IS NOT NULL "
+        "OR motivo IN ('dm_incierto', 'ya_hablado') OR codigo_error = 'perfil/ya_hablado') LIMIT 1",
+        (user_id, sin or "")).fetchone() \
+        is not None or conn.execute("SELECT 1 FROM mensajes WHERE user_id = ? LIMIT 1", (user_id,)).fetchone() is not None
 
 
 def duracion_pausa(nivel: int) -> timedelta:

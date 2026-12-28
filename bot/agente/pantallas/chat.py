@@ -71,7 +71,8 @@ class Mensaje:
 
 @dataclass(frozen=True)
 class Envio:
-    """enviado | cerrado | no_confirmado (se pulsó Intro pero no se pudo confirmar → incierto).
+    """enviado | cerrado | ya_hablado (G2: el chat ya tenía mensajes; no se escribió) | no_confirmado (se pulsó
+    Intro pero no se pudo confirmar → incierto).
     Plan 2.0 (C1): `chat_url` = el chat donde se escribió (/messages/…), para ir directo la vez siguiente."""
 
     estado: str
@@ -147,14 +148,38 @@ def numero_de_mensaje(id_mensaje: str) -> str | None:
     return m.group(1) if m else None
 
 
-def _crudos(ctx: Contexto) -> list[dict]:
-    return ctx.pagina.evaluate(_LEER_MENSAJES, [sel("chat_mensaje").css, sel("chat_mensaje_texto").css,
+def _crudos(ctx: Contexto, fila: str | None = None) -> list[dict]:
+    return ctx.pagina.evaluate(_LEER_MENSAJES, [fila or sel("chat_mensaje").css, sel("chat_mensaje_texto").css,
                                                 sel("chat_marca_propio").css, sel("chat_aviso_mensaje").css])
 
 
-def leer_mensajes(ctx: Contexto) -> list[Mensaje]:
+def leer_mensajes(ctx: Contexto, fila: str | None = None) -> list[Mensaje]:
     return [Mensaje(es_propio(m["etiqueta"], m["marcas"]), normalizar(m["texto"]), normalizar(m["aviso"]))
-            for m in _crudos(ctx)]
+            for m in _crudos(ctx, fila)]
+
+
+# G2 (27 dic): dónde puede estar la lista de mensajes del chat abierto: la página de Messenger (confirmado el 11 dic)
+# o la ventanita de abajo (`[role="dialog"]`; SIN COMPROBAR con el Facebook real que ahí lleve `role="log"`).
+RAICES_CHAT = ('[role="main"]', '[role="dialog"]')
+
+
+def mensajes_del_chat(ctx: Contexto) -> list[Mensaje] | None:
+    """Los mensajes del chat abierto (de quien sean), o None si no hay lista de mensajes que leer. Espera a que
+    salga alguno (`ESPERA_LISTA_MS`) y a que acabe la rueda «Loading...»: un chat que aún carga parece vacío."""
+    for raiz in RAICES_CHAT:
+        lista = ctx.pagina.locator(f'{raiz} [role="log"]')
+        if not lista.count():
+            continue
+        fila = f'{raiz} [role="log"] [aria-roledescription="message"]'
+        ctx.aparece(ctx.pagina.locator(fila), ESPERA_LISTA_MS)
+        cargando = ctx.pagina.locator(f'{raiz} [role="log"] [data-visualcompletion="loading-state"]')
+        fin = time.monotonic() + ctx.carga_ms / 1000
+        while cargando.count():
+            if time.monotonic() >= fin:
+                return None  # sigue cargando: no se sabe si está vacío
+            ctx.pagina.wait_for_timeout(PASO_MS)
+        return leer_mensajes(ctx, fila)
+    return None
 
 
 def firmas(numero: str, mensajes: list[Mensaje]) -> list[str]:
@@ -477,11 +502,14 @@ def _por_message(ctx: Contexto, numero: str, alias: str) -> None:
 
 
 def enviar(ctx: Contexto, numero: str, texto: str, marca: str = "", alias: str = "",
-           chat_url: str | None = None) -> Envio:
+           chat_url: str | None = None, solo_si_vacio: bool = False) -> Envio:
     """Plan 2.0 (§4.3, C1, C4): chat conocido (`chat_url` o el recordado) → directo; si no, su perfil → «Message».
     Se cierran las ventanas (PIN: nunca se escribe), se escribe por trozos, Intro, ~2,5 s, vigía y `enviado`. Sin
     recargar el chat: lo que impide un DM doble es el diario del agente. Antes de `pulsar_intro`, una excepción
-    quiere decir «no se pulsó Intro». `marca` ya no se busca en el chat (el VPS la sigue mandando)."""
+    quiere decir «no se pulsó Intro». `marca` ya no se busca en el chat (el VPS la sigue mandando).
+    `solo_si_vacio` (G2, 27 dic; el primer DM de un comentario): solo se escribe si el chat no tiene ningún mensaje,
+    de quien sea → si los tiene, `ya_hablado` sin escribir; si no se puede leer el chat, error sin escribir (nunca
+    dos DM a la misma persona: ante la duda, no escribir). La bandeja no lo usa: quien escribe primero sí recibe."""
     if not normalizar(texto):
         raise ErrorPantalla("Texto vacío: no se envía nada")
     _leer_recuerdos()
@@ -505,6 +533,18 @@ def enviar(ctx: Contexto, numero: str, texto: str, marca: str = "", alias: str =
         if _CIFRADOS.pop(numero, None):
             _guardar_recuerdos()
         raise ctx.error(f"El chat abierto es de {persona}, no de {numero}: no se escribe", ChatSinConfirmar)
+    if solo_si_vacio:
+        try:
+            habia = mensajes_del_chat(ctx)
+        except AvisoFacebook:
+            raise
+        except Exception as e:  # noqa: BLE001 — sin poder leer, no se escribe
+            raise ctx.error(f"No se pudo leer el chat de {numero or alias} ({e}): no se escribe") from e
+        if habia is None:
+            raise ctx.error(f"No se ve la lista de mensajes del chat de {numero or alias}: no se escribe")
+        if habia:
+            log.info("El chat de %s ya tiene %s mensaje(s): no se le manda el primer DM", numero or alias, len(habia))
+            return Envio("ya_hablado", detalle=f"el chat ya tenía {len(habia)} mensaje(s)")
     if normalizar(editor.inner_text()):
         vaciar(ctx, editor)  # borrador de otra vez: fuera
     teclear_por_trozos(ctx, editor, texto)
