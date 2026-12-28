@@ -18,6 +18,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from bot.registro import tapar
+
 # Trabajos que escriben en Facebook: solo en estos puede haber un «tras_enviar».
 ESCRITURA = frozenset({"enviar_dm", "enviar_mensaje", "responder"})
 LECTURA = frozenset({"leer_publicaciones", "leer_comentarios",
@@ -117,14 +119,14 @@ def error(nombre: str, detalle: str | None = None) -> dict:
     assert nombre in ERRORES and nombre != "parada", nombre
     r: dict[str, Any] = {"error": nombre}
     if detalle:
-        r["detalle"] = detalle[:500]
+        r["detalle"] = tapar(detalle)[:500]  # G4: sin cookies de sesión
     return r
 
 
 def parada(clase: str, sin_enviar: bool, detalle: str = "") -> dict:
     if clase not in CLASES_PARADA:
         clase = "desconocido"
-    return {"error": "parada", "clase": clase, "sin_enviar": bool(sin_enviar), "detalle": (detalle or "")[:500]}
+    return {"error": "parada", "clase": clase, "sin_enviar": bool(sin_enviar), "detalle": tapar(detalle or "")[:500]}
 
 
 def es_valido(resultado: Any) -> bool:

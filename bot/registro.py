@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import sys
 from datetime import UTC, datetime
 from logging.handlers import RotatingFileHandler
@@ -12,6 +13,20 @@ from pathlib import Path
 TAMANO = 10 * 1024 * 1024
 COPIAS = 5
 _ESTANDAR = set(vars(logging.LogRecord("", 0, "", 0, "", None, None))) | {"message", "asctime"}
+# 27 dic (G4): un error de conexión de Playwright («Call log») copia la cabecera Cookie; con `xs` y `c_user` se entra
+# en la cuenta de Facebook. `fr` y `sb` son cortas: solo cuentan a principio de cookie (tras «Cookie:», «;» o comillas).
+_COOKIES = re.compile(r"\b(xs|c_user|datr)=[^;&\s\"'\\]+"
+                      r"|(?<![\w.\-?&/])(fr|sb)=[^;&\s\"'\\]+")
+
+
+def tapar(texto: str) -> str:
+    """Quita el valor de las cookies de sesión de Facebook de un texto de registro."""
+    return _COOKIES.sub(lambda m: f"{m.group(1) or m.group(2)}=[quitado]", texto)
+
+
+class _Tapado(logging.Formatter):
+    def format(self, r: logging.LogRecord) -> str:
+        return tapar(super().format(r))
 
 
 class FormatoJSON(logging.Formatter):
@@ -25,7 +40,7 @@ class FormatoJSON(logging.Formatter):
         datos.update({k: v for k, v in vars(r).items() if k not in _ESTANDAR})
         if r.exc_info:
             datos["error"] = self.formatException(r.exc_info)
-        return json.dumps(datos, ensure_ascii=False, default=str)
+        return tapar(json.dumps(datos, ensure_ascii=False, default=str))
 
 
 def configurar(carpeta: Path, consola: bool | None = None, nombre: str = "bot.log",
@@ -43,7 +58,7 @@ def configurar(carpeta: Path, consola: bool | None = None, nombre: str = "bot.lo
     pantalla = None
     if consola:
         pantalla = logging.StreamHandler(sys.stdout)
-        pantalla.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s", "%H:%M:%S"))
+        pantalla.setFormatter(_Tapado("%(asctime)s %(levelname)s %(message)s", "%H:%M:%S"))
     for origen in origenes:
         log = logging.getLogger(origen)
         log.setLevel(logging.INFO)
