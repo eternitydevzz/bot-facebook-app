@@ -43,8 +43,10 @@ def revisar(conn: sqlite3.Connection, ahora: datetime, canal: Canal) -> datetime
     marca = pendiente(conn, canal)
     if marca is not None:
         return marca
-    ultima = conn.execute("SELECT MAX(hecho_en) FROM acciones WHERE plataforma = ? AND resultado != 'simulado'",
-                          (canal.plataforma,)).fetchone()[0]
+    # La última acción de verdad: por id hacia atrás, para no recorrer la tabla entera en cada vuelta.
+    fila = conn.execute("SELECT hecho_en FROM acciones WHERE plataforma = ? AND resultado != 'simulado' "
+                        "ORDER BY id DESC LIMIT 1", (canal.plataforma,)).fetchone()
+    ultima = fila[0] if fila else None
     if ultima is None or ahora - _fecha(ultima) <= UMBRAL:
         return None
     viejos = conn.execute(f"SELECT COUNT(*) FROM comentarios WHERE plataforma = ? AND {SIN_TOCAR} AND {FECHA} < ?",
