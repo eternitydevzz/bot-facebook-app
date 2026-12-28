@@ -3,7 +3,7 @@
 1. Lo antiguo (`bot/perfil/antiguos.py`) ya no apunta `dm_en` dentro de un `except IntegrityError`: con el índice único
    «un DM por persona y publicación» sobre `dm_en` (migraciones v4/v5 de `bot/db.py`), el camino real de lo antiguo no
    lanza `IntegrityError` ni deja un segundo DM apuntado, haya o no otra fila de la misma persona con `dm_en`.
-2. `computadora.version_minima` devuelve la mínima del código ("2.0.0") con el ajuste de fábrica vacío.
+2. `computadora.version_minima` devuelve la mínima del código ("2.1.0") con el ajuste de fábrica vacío.
 """
 
 import random
@@ -119,15 +119,15 @@ def test_alias_que_resulta_ser_la_persona_que_ya_tenia_dm(base, canal, caplog):
 
 
 def test_version_minima_con_el_ajuste_de_fabrica_vacio(conn):
-    assert VERSION_MINIMA_AGENTE == "2.0.0"
+    assert VERSION_MINIMA_AGENTE == "2.1.0"
     assert config.leer(conn, "perfil_version_minima_agente") == ""
-    assert computadora.version_minima(conn) == "2.0.0"
+    assert computadora.version_minima(conn) == "2.1.0"
     config.guardar(conn, "perfil_version_minima_agente", "")
-    assert computadora.version_minima(conn) == "2.0.0"
+    assert computadora.version_minima(conn) == "2.1.0"
 
 
 def test_version_minima_un_ajuste_mas_bajo_no_la_baja_y_uno_mas_alto_si_la_sube(conn):
     config.guardar(conn, "perfil_version_minima_agente", "0.2.0")
-    assert computadora.version_minima(conn) == "2.0.0"
+    assert computadora.version_minima(conn) == "2.1.0"
     config.guardar(conn, "perfil_version_minima_agente", "2.1.0")
     assert computadora.version_minima(conn) == "2.1.0"

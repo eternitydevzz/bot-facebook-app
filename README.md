@@ -10,8 +10,12 @@ Este programa trabaja para tu **Página de Facebook**. Cada vez que alguien come
 
 Reglas que el bot cumple siempre:
 
-- **Un solo mensaje por persona y publicación**, aunque comente varias veces. En otra publicación sí recibe otro.
-- Se atiende **por orden de llegada**.
+- **Un solo primer mensaje privado por persona**, aunque comente varias veces o en varias publicaciones. Si ya hay conversación con esa persona (le escribió el bot, escribió ella o escribió tu equipo), el bot no le manda otro: solo le responde en público, pidiéndole que escriba ella.
+- Si tu equipo escribe **a mano** en un chat, el bot ya no contesta en ese chat. Los teléfonos que lleguen ahí sí se apuntan como leads.
+- Si la cuenta **ya respondió a mano** a un comentario, el bot no le responde ni le escribe.
+- Se atiende **primero el comentario más nuevo**.
+- Si el bot estuvo **parado más de 48 horas**, al volver solo atiende lo nuevo y el panel pregunta cuánto atender de lo acumulado (24 h, 48 h, 72 h o 7 días).
+- Si Facebook avisa de que **comentas demasiado rápido**, se paran solo las respuestas públicas 1 hora; los mensajes privados siguen.
 - **Nunca manda dos veces el mismo mensaje**. Si no sabe si un mensaje llegó (por ejemplo, Facebook tardó demasiado en contestar), lo da por enviado y no lo repite.
 - No contesta a los comentarios de la propia Página ni a las respuestas dentro de otro comentario (salvo que lo actives en Ajustes).
 - Facebook solo deja escribir por privado **una vez por comentario** y **en los 7 días siguientes**. Pasado ese plazo, el comentario se marca como caducado.

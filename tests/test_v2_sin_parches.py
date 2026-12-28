@@ -116,10 +116,10 @@ def test_version_no_es_010():
     import bot
     from bot import perfil
 
-    assert bot.__version__ != "0.1.0" and bot.__version__ == "2.0.0"
+    assert bot.__version__ != "0.1.0" and bot.__version__ == "2.1.0"
     raiz = Path(__file__).parent.parent
     assert tomllib.loads((raiz / "pyproject.toml").read_text())["project"]["version"] == bot.__version__
-    assert perfil.VERSION_MINIMA_AGENTE == "2.0.0"
+    assert perfil.VERSION_MINIMA_AGENTE == "2.1.0"
 
 
 def test_recomendados_del_panel():
